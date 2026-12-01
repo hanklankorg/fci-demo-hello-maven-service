@@ -3,7 +3,9 @@
 
 # One Maven application jar and the runtime image built from it, signed keyless.
 sign:
-  method: sigstore
+  method: kms
+  key: env://COSIGN_KEY
+  transparency: none
 artifacts:
   - name: hello-maven-service
     project-type: maven

@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 Digg - Agency for Digital Government
+# SPDX-License-Identifier: CC0-1.0
+
+# Forge CI owns the lint gate; the consumer's independent build job runs tests.
+name: Pull Request Workflow
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: "Check: build and test"
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    container:
+      image: ghcr.io/hanklankorg/fci-forge-ci/forge-ci-runtime-java-25@sha256:f9216d87f5e09c4c50696924643a4b956b4a45da4865261e5165d77efa49b768
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - run: mvn --batch-mode --no-transfer-progress verify
+
+  pr-checks:
+    uses: hanklankorg/fci-forge-ci/.github/workflows/pullrequest-orchestrator.yml@b6f21e3412461d8e38678ebe36d97cc0344e7093
+    permissions:
+      actions: read
+      contents: read
+    with:
+      forge-ci-sha: b6f21e3412461d8e38678ebe36d97cc0344e7093
+      project-type: maven
+      lint-engine: nanolinter
+      # The trial names a mirror of the Java flavour here.
+      nanolinter-image: ghcr.io/itiquette/nanolinter@sha256:379e0600879ab17822be3df2dbd28f48d733e0046b582873f354dab85e34e825
+      runtime-image: ghcr.io/hanklankorg/fci-forge-ci/forge-ci-runtime-base@sha256:20ffa07d7bf59c4015c89fbc22abbad0649f6b2a0fe26f147775d05a5b50d5b1
+      canonical-builder-image: ghcr.io/hanklankorg/fci-forge-ci/forge-ci-runtime-go-1.27@sha256:a0288c13db4ce6641350d9cbcddde6bdbc678b923f4b63919214f8d4999ae503
